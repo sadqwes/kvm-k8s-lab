@@ -1,0 +1,47 @@
+- name: Ноды доверяют Harbor
+  hosts: k8s_cluster
+  become: true
+  vars:
+    harbor_host: harbor.local
+    ingress_ip: 192.168.31.120
+  tasks:
+    - name: Harbor.local указывает на ingress
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '\s{{ harbor_host }}$'
+        line: "{{ ingress_ip }} {{ harbor_host }}"
+    - name: Папка harbor.local для containerd
+      ansible.builtin.file:
+        path: /etc/containerd/certs.d/harbor.local
+        state: directory
+    - name: Copy CA
+      ansible.builtin.copy:
+        src: "{{ lookup('pipe', 'mkcert -CAROOT') }}/rootCA.pem"
+        dest: /etc/containerd/certs.d/harbor.local/ca.crt
+      notify: Перезапустить containerd
+    - name: Hosts.toml
+      ansible.builtin.copy:
+        dest: /etc/containerd/certs.d/harbor.local/hosts.toml
+        content: |
+          server = "https://harbor.local"
+          [host."https://harbor.local"]
+          capabilities = ["pull", "resolve"]
+          ca = "/etc/containerd/certs.d/harbor.local/ca.crt"
+      notify: Перезапустить containerd
+    - name: Transfer service читает certs.d
+      ansible.builtin.replace:
+        path: /etc/containerd/config.toml
+        regexp: "^(\\s*)config_path = ''$"
+        replace: "\\1config_path = '/etc/containerd/certs.d:/etc/docker/certs.d'"
+      notify: Перезапустить containerd
+    - name: CRI качает образы сам
+      ansible.builtin.replace:
+        path: /etc/containerd/config.toml
+        regexp: "^(\\s*)use_local_image_pull = false$"
+        replace: "\\1use_local_image_pull = true"
+      notify: Перезапустить containerd
+  handlers:
+    - name: Перезапустить containerd
+      ansible.builtin.systemd:
+        name: containerd
+        state: restarted

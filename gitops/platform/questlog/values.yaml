@@ -6,7 +6,7 @@ imagePullSecrets:
   - name: ghcr-pull
 image:
   repository: ghcr.io/sadqwes/questlog
-  tag: "3107d14" # CI заменяет тег на короткий SHA коммита
+  tag: "a6cec65" # CI заменяет тег на короткий SHA коммита
 podLabels:
   sidecar.istio.io/inject: "true"
 autoscaling:

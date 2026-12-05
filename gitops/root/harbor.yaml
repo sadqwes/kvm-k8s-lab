@@ -23,6 +23,16 @@ spec:
           existingSecretAdminPasswordKey: HARBOR_ADMIN_PASSWORD
           updateStrategy:
             type: Recreate  # jobLog и registry на RWO-томах Longhorn: при RollingUpdate новый под на другой ноде висел с Multi-Attach error
+          core:
+            existingSecret: harbor-pinned
+            secretName: harbor-pinned
+            existingXsrfSecret: harbor-pinned
+          jobservice:
+            existingSecret: harbor-pinned
+          registry:
+            existingSecret: harbor-pinned
+            credentials:
+              existingSecret: harbor-pinned
           persistence:
             persistentVolumeClaim:
               registry: { storageClass: longhorn, size: 5Gi }   # сами образы
